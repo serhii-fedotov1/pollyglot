@@ -21,10 +21,42 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { createCategory, updateCategory } from '@/lib/firestore/categories'
 import { categorySchema, type CategoryInput } from '@/lib/validation'
 import type { Category } from '@/types'
 import { cn } from '@/lib/utils'
+
+const LANGUAGES = [
+  { label: 'Arabic', value: 'ar-SA' },
+  { label: 'Chinese (Mandarin)', value: 'zh-CN' },
+  { label: 'Dutch', value: 'nl-NL' },
+  { label: 'French', value: 'fr-FR' },
+  { label: 'German', value: 'de-DE' },
+  { label: 'Greek', value: 'el-GR' },
+  { label: 'Hebrew', value: 'he-IL' },
+  { label: 'Hindi', value: 'hi-IN' },
+  { label: 'Indonesian', value: 'id-ID' },
+  { label: 'Italian', value: 'it-IT' },
+  { label: 'Japanese', value: 'ja-JP' },
+  { label: 'Korean', value: 'ko-KR' },
+  { label: 'Polish', value: 'pl-PL' },
+  { label: 'Portuguese (Brazil)', value: 'pt-BR' },
+  { label: 'Portuguese (Portugal)', value: 'pt-PT' },
+  { label: 'Russian', value: 'ru-RU' },
+  { label: 'Spanish (Latin America)', value: 'es-419' },
+  { label: 'Spanish (Spain)', value: 'es-ES' },
+  { label: 'Swedish', value: 'sv-SE' },
+  { label: 'Turkish', value: 'tr-TR' },
+  { label: 'Ukrainian', value: 'uk-UA' },
+  { label: 'Vietnamese', value: 'vi-VN' },
+]
 
 const CATEGORY_COLORS = [
   { label: 'Matcha', value: '#7a8450' },
@@ -53,7 +85,7 @@ export function CategoryFormDialog({
 
   const form = useForm<CategoryInput>({
     resolver: zodResolver(categorySchema),
-    defaultValues: { name: '', description: '', color: CATEGORY_COLORS[0].value },
+    defaultValues: { name: '', description: '', color: CATEGORY_COLORS[0].value, termLanguage: 'en-US' },
   })
 
   // Populate form when editing
@@ -63,6 +95,7 @@ export function CategoryFormDialog({
         name: category.name,
         description: category.description ?? '',
         color: category.color ?? CATEGORY_COLORS[0].value,
+        termLanguage: category.termLanguage ?? 'en-US',
       })
     } else {
       form.reset({ name: '', description: '', color: CATEGORY_COLORS[0].value })
@@ -70,12 +103,13 @@ export function CategoryFormDialog({
   }, [category, form])
 
   async function onSubmit(values: CategoryInput) {
+    const payload = { ...values, termLanguage: values.termLanguage || undefined }
     try {
       if (isEdit && category) {
-        await updateCategory(userId, category.id, values)
+        await updateCategory(userId, category.id, payload)
         toast.success('Category updated')
       } else {
-        await createCategory(userId, values)
+        await createCategory(userId, payload)
         toast.success('Category created')
       }
       onClose()
@@ -119,7 +153,7 @@ export function CategoryFormDialog({
                   <FormControl>
                     <Textarea
                       placeholder="What will you learn in this category?"
-                      className="resize-none"
+                      className="resize-en-US"
                       rows={2}
                       {...field}
                     />
@@ -147,7 +181,7 @@ export function CategoryFormDialog({
                           aria-label={c.label}
                           onClick={() => field.onChange(c.value)}
                           className={cn(
-                            'h-8 w-8 rounded-full transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                            'h-8 w-8 rounded-full transition-transform focus-visible:outline-en-US focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                             field.value === c.value
                               ? 'scale-110 ring-2 ring-offset-2 ring-offset-background'
                               : 'hover:scale-105',
@@ -160,6 +194,36 @@ export function CategoryFormDialog({
                       ))}
                     </div>
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Language picker */}
+            <FormField
+              control={form.control}
+              name="termLanguage"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Term language{' '}
+                    <span className="text-muted-foreground font-normal">(for pronunciation)</span>
+                  </FormLabel>
+                  <Select value={field.value ?? 'en-US'} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a language…" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="en-US">English</SelectItem>
+                      {LANGUAGES.map((lang) => (
+                        <SelectItem key={lang.value} value={lang.value}>
+                          {lang.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}

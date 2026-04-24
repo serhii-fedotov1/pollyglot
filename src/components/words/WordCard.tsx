@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { MoreHorizontal, Pencil, Trash2, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -7,15 +7,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useTTS } from '@/hooks/useTTS'
+import { cn } from '@/lib/utils'
 import type { Word } from '@/types'
 
 interface WordCardProps {
   word: Word
   onEdit: (word: Word) => void
   onDelete: (word: Word) => void
+  /** BCP-47 tag for the term language (e.g. "ja-JP") */
+  termLanguage?: string
 }
 
-export function WordCard({ word, onEdit, onDelete }: WordCardProps) {
+export function WordCard({ word, onEdit, onDelete, termLanguage }: WordCardProps) {
+  const { speak, speaking, available } = useTTS()
+
   const accuracy =
     word.timesReviewed > 0 ? Math.round((word.timesCorrect / word.timesReviewed) * 100) : null
 
@@ -23,7 +29,22 @@ export function WordCard({ word, onEdit, onDelete }: WordCardProps) {
     <div className="group flex items-start gap-3 rounded-lg border bg-card px-4 py-3 shadow-sm">
       {/* Word content */}
       <div className="min-w-0 flex-1">
-        <p className="font-medium leading-snug">{word.term}</p>
+        <div className="flex items-center gap-1.5">
+          <p className="font-medium leading-snug">{word.term}</p>
+          {available && (
+            <button
+              type="button"
+              onClick={() => speak(word.term, termLanguage)}
+              aria-label={`Pronounce "${word.term}"`}
+              className={cn(
+                'shrink-0 rounded p-0.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                speaking ? 'text-primary' : 'text-muted-foreground/50 hover:text-muted-foreground',
+              )}
+            >
+              <Volume2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
         <p className="mt-0.5 text-sm text-muted-foreground">{word.translation}</p>
         {word.exampleSentence && (
           <p className="mt-1.5 text-xs italic text-muted-foreground/70 line-clamp-2">

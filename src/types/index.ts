@@ -11,6 +11,7 @@ export interface Category {
   name: string
   description?: string
   color?: string
+  termLanguage?: string
   createdAt: Timestamp
   updatedAt: Timestamp
   wordCount: number

@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { FlashCard } from '@/components/flashcards/FlashCard'
 import { AnswerInput } from '@/components/flashcards/AnswerInput'
 import { useWords } from '@/hooks/useWords'
+import { useCategory } from '@/hooks/useCategory'
 import { useFlashcardRound } from '@/hooks/useFlashcardRound'
 import { useAuthStore } from '@/stores/authStore'
 import { batchUpdateStats } from '@/lib/firestore/words'
@@ -19,10 +20,11 @@ interface RoundSessionProps {
   direction: RoundDirection
   userId: string
   categoryId: string
+  termLanguage?: string
   onDirectionChange: (d: RoundDirection) => void
 }
 
-function RoundSession({ words, direction, userId, categoryId, onDirectionChange }: RoundSessionProps) {
+function RoundSession({ words, direction, userId, categoryId, termLanguage, onDirectionChange }: RoundSessionProps) {
   const navigate = useNavigate()
   const { currentWord, prompt, answer, state, progress, score, missed, results, submitAnswer, nextCard } =
     useFlashcardRound(words, direction)
@@ -111,7 +113,11 @@ function RoundSession({ words, direction, userId, categoryId, onDirectionChange 
       {/* Flash card */}
       {currentWord && (
         <div className="flex flex-1 flex-col justify-center gap-6">
-          <FlashCard prompt={prompt ?? ''} cardIndex={progress.current} />
+          <FlashCard
+            prompt={prompt ?? ''}
+            cardIndex={progress.current}
+            lang={direction === 'en-to-native' ? termLanguage : navigator.language}
+          />
 
           {/* Answer area — remount on each new card to clear input */}
           <AnswerInput
@@ -150,6 +156,7 @@ export default function PlayPage() {
 
   // Load from Firestore only when not in review mode
   const { words: dbWords, loading } = useWords(reviewWords ? null : userId, categoryId ?? null)
+  const { category } = useCategory(userId, categoryId ?? null)
   const words = reviewWords ?? dbWords
 
   function handleDirectionChange(d: RoundDirection) {
@@ -186,6 +193,7 @@ export default function PlayPage() {
       direction={direction}
       userId={userId}
       categoryId={categoryId!}
+      termLanguage={category?.termLanguage}
       onDirectionChange={handleDirectionChange}
     />
   )

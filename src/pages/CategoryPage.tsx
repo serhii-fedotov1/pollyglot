@@ -39,7 +39,7 @@ export default function CategoryPage() {
   const [deleteLoading, setDeleteLoading] = useState(false)
 
   const loading = categoryLoading || wordsLoading
-  const color = category?.color ?? '#6366f1'
+  const color = category?.color ?? '#7a8450'
 
   async function handleDeleteWord() {
     if (!deletingWord || !categoryId) return
@@ -172,6 +172,7 @@ export default function CategoryPage() {
             <WordCard
               key={word.id}
               word={word}
+              termLanguage={category?.termLanguage}
               onEdit={setEditingWord}
               onDelete={setDeletingWord}
             />
