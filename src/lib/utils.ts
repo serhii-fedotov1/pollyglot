@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import type { Timestamp } from 'firebase/firestore'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -37,4 +38,11 @@ export function shuffleArray<T>(arr: T[]): T[] {
     ;[result[i], result[j]] = [result[j], result[i]]
   }
   return result
+}
+
+export function formatDate(timestamp: Timestamp | null | undefined): string {
+  if (!timestamp) return ''
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(
+    timestamp.toDate(),
+  )
 }
