@@ -1,0 +1,80 @@
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { Word } from '@/types'
+
+interface WordCardProps {
+  word: Word
+  onEdit: (word: Word) => void
+  onDelete: (word: Word) => void
+}
+
+export function WordCard({ word, onEdit, onDelete }: WordCardProps) {
+  const accuracy =
+    word.timesReviewed > 0 ? Math.round((word.timesCorrect / word.timesReviewed) * 100) : null
+
+  return (
+    <div className="group flex items-start gap-3 rounded-lg border bg-card px-4 py-3 shadow-sm">
+      {/* Word content */}
+      <div className="min-w-0 flex-1">
+        <p className="font-medium leading-snug">{word.term}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{word.translation}</p>
+        {word.exampleSentence && (
+          <p className="mt-1.5 text-xs italic text-muted-foreground/70 line-clamp-2">
+            {word.exampleSentence}
+          </p>
+        )}
+        {accuracy !== null && (
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {word.timesReviewed} {word.timesReviewed === 1 ? 'review' : 'reviews'} &middot;{' '}
+            {accuracy}% correct
+          </p>
+        )}
+      </div>
+
+      {/* Actions */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-mr-2 -mt-1 h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+            aria-label={`Options for ${word.term}`}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem className="cursor-pointer" onClick={() => onEdit(word)}>
+            <Pencil className="mr-2 h-4 w-4" />
+            Edit
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="cursor-pointer text-destructive focus:text-destructive"
+            onClick={() => onDelete(word)}
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
+export function WordCardSkeleton() {
+  return (
+    <div className="flex items-start gap-3 rounded-lg border bg-card px-4 py-3 shadow-sm">
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-3 w-1/2" />
+      </div>
+    </div>
+  )
+}

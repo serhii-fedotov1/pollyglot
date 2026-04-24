@@ -38,6 +38,21 @@ export function subscribeToCategories(
   )
 }
 
+export function subscribeToCategory(
+  userId: string,
+  categoryId: string,
+  onData: (category: Category | null) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    categoryRef(userId, categoryId),
+    (snapshot) => {
+      onData(snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as Category) : null)
+    },
+    onError,
+  )
+}
+
 export async function createCategory(userId: string, data: CategoryInput): Promise<string> {
   const ref = await addDoc(categoriesRef(userId), {
     ...data,
