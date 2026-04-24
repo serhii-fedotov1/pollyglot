@@ -98,7 +98,7 @@ export function CategoryFormDialog({
         termLanguage: category.termLanguage ?? 'en-US',
       })
     } else {
-      form.reset({ name: '', description: '', color: CATEGORY_COLORS[0].value })
+      form.reset({ name: '', description: '', color: CATEGORY_COLORS[0].value, termLanguage: 'en-US' })
     }
   }, [category, form])
 
@@ -113,7 +113,8 @@ export function CategoryFormDialog({
         toast.success('Category created')
       }
       onClose()
-    } catch {
+    } catch (err) {
+      console.error(err)
       toast.error(isEdit ? 'Failed to update category' : 'Failed to create category')
     }
   }
@@ -153,7 +154,7 @@ export function CategoryFormDialog({
                   <FormControl>
                     <Textarea
                       placeholder="What will you learn in this category?"
-                      className="resize-en-US"
+                      className="resize-none"
                       rows={2}
                       {...field}
                     />
@@ -181,7 +182,7 @@ export function CategoryFormDialog({
                           aria-label={c.label}
                           onClick={() => field.onChange(c.value)}
                           className={cn(
-                            'h-8 w-8 rounded-full transition-transform focus-visible:outline-en-US focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                            'h-8 w-8 rounded-full transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                             field.value === c.value
                               ? 'scale-110 ring-2 ring-offset-2 ring-offset-background'
                               : 'hover:scale-105',
