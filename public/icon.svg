@@ -1,9 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="96" fill="#6366f1"/>
-  <!-- Flashcard stack -->
-  <rect x="120" y="160" width="272" height="176" rx="16" fill="white" opacity="0.25"/>
-  <rect x="104" y="176" width="272" height="176" rx="16" fill="white" opacity="0.5"/>
-  <rect x="88" y="192" width="272" height="176" rx="16" fill="white"/>
-  <!-- Letter P -->
-  <text x="148" y="330" font-family="system-ui, sans-serif" font-weight="700" font-size="128" fill="#6366f1">P</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Rounded square background -->
+  <rect width="64" height="64" rx="14" fill="#7a8450"/>
+  <!-- Bold P — drawn as paths so rendering is consistent across all sizes and contexts -->
+  <!--
+    Stem: x 14–25, y 10–54
+    Bowl: curves out to x 48, centred vertically at y 28
+    Inner bowl cutout gives the counter (white hole)
+  -->
+  <path
+    fill="white"
+    d="
+      M 14 54
+      L 14 10
+      L 34 10
+      Q 50 10 50 28
+      Q 50 46 34 46
+      L 25 46
+      L 25 54
+      Z
+      M 25 20
+      L 25 36
+      L 33 36
+      Q 39 36 39 28
+      Q 39 20 33 20
+      Z
+    "
+    fill-rule="evenodd"
+  />
 </svg>

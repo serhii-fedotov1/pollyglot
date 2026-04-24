@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { MoreHorizontal, Pencil, Play, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -18,7 +18,9 @@ interface CategoryCardProps {
 }
 
 export function CategoryCard({ category, onEdit, onDelete }: CategoryCardProps) {
-  const color = category.color ?? '#6366f1'
+  const color = category.color ?? '#7a8450'
+  const navigate = useNavigate()
+  const canPlay = category.wordCount > 0
 
   return (
     <div className="group relative overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md">
@@ -50,6 +52,18 @@ export function CategoryCard({ category, onEdit, onDelete }: CategoryCardProps) 
             </p>
           )}
         </Link>
+
+        {/* Play button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-mt-1 h-8 w-8 shrink-0 opacity-60 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-30"
+          aria-label={`Start round for ${category.name}`}
+          disabled={!canPlay}
+          onClick={() => navigate(`/category/${category.id}/play`)}
+        >
+          <Play className="h-4 w-4" />
+        </Button>
 
         {/* Actions dropdown */}
         <DropdownMenu>

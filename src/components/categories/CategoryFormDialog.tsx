@@ -27,12 +27,12 @@ import type { Category } from '@/types'
 import { cn } from '@/lib/utils'
 
 const CATEGORY_COLORS = [
-  { label: 'Indigo', value: '#6366f1' },
-  { label: 'Emerald', value: '#10b981' },
-  { label: 'Amber', value: '#f59e0b' },
-  { label: 'Rose', value: '#f43f5e' },
-  { label: 'Violet', value: '#8b5cf6' },
-  { label: 'Sky', value: '#0ea5e9' },
+  { label: 'Matcha', value: '#7a8450' },
+  { label: 'Fern', value: '#5e7a4a' },
+  { label: 'Sage', value: '#9aac82' },
+  { label: 'Terracotta', value: '#b07558' },
+  { label: 'Mauve', value: '#a87888' },
+  { label: 'Slate', value: '#6e8898' },
 ]
 
 interface CategoryFormDialogProps {

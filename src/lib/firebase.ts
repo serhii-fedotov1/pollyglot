@@ -1,6 +1,10 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
-import { getFirestore } from 'firebase/firestore'
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -14,7 +18,13 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig)
 
 export const auth = getAuth(app)
-export const db = getFirestore(app)
+
+// Persistent IndexedDB cache — app works offline and syncs when back online
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({
+    tabManager: persistentMultipleTabManager(),
+  }),
+})
 
 export const FIREBASE_ERROR_MESSAGES: Record<string, string> = {
   'auth/user-not-found': 'No account found with this email.',
@@ -25,9 +35,12 @@ export const FIREBASE_ERROR_MESSAGES: Record<string, string> = {
   'auth/invalid-email': 'Please enter a valid email address.',
   'auth/too-many-requests': 'Too many attempts. Please try again later.',
   'auth/network-request-failed': 'Network error. Check your connection.',
-  'auth/requires-recent-login': 'Please log out and log back in to perform this action.',
-  'auth/configuration-not-found': 'Email/password sign-in is not enabled. Enable it in the Firebase Console under Authentication → Sign-in method.',
-  'auth/operation-not-allowed': 'Email/password sign-in is not enabled in this Firebase project.',
+  'auth/requires-recent-login':
+    'Please log out and sign back in before making this change.',
+  'auth/configuration-not-found':
+    'Email/password sign-in is not enabled. Enable it in Firebase Console → Authentication → Sign-in method.',
+  'auth/operation-not-allowed':
+    'Email/password sign-in is not enabled in this Firebase project.',
 }
 
 export function getFirebaseErrorMessage(code: string): string {

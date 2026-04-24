@@ -33,9 +33,18 @@ export const useUiStore = create<UiState>()(
 )
 
 function applyTheme(theme: Theme) {
+  const root = document.documentElement
   if (theme === 'dark') {
-    document.documentElement.classList.add('dark')
+    root.classList.add('dark')
   } else {
-    document.documentElement.classList.remove('dark')
+    root.classList.remove('dark')
   }
+  // Keep the theme-color meta in sync so the browser chrome matches
+  document
+    .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+    .forEach((el) => el.remove())
+  const meta = document.createElement('meta')
+  meta.name = 'theme-color'
+  meta.content = theme === 'dark' ? '#1a1c12' : '#f8efda'
+  document.head.appendChild(meta)
 }

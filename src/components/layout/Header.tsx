@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Moon, Sun, Settings, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import LogoMark from '@/components/LogoMark'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,8 +38,9 @@ export default function Header() {
         {/* Logo */}
         <Link
           to="/"
-          className="font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+          className="flex items-center gap-2 font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
         >
+          <LogoMark size={22} />
           Pollyglot
         </Link>
 
