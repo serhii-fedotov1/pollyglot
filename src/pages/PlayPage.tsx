@@ -54,7 +54,7 @@ function RoundSession({ words, direction, userId, categoryId, termLanguage, onDi
   const directionLocked = state !== 'answering' || progress.current > 1
 
   return (
-    <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col px-4 py-5">
+    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-lg flex-col px-4 py-5">
       {/* Top bar: back link + direction toggle */}
       <div className="mb-4 flex items-center justify-between gap-3">
         <Link
