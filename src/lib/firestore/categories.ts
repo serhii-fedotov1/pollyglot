@@ -1,0 +1,64 @@
+import {
+  collection,
+  doc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp,
+  type Unsubscribe,
+} from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import type { Category } from '@/types'
+import type { CategoryInput } from '@/lib/validation'
+
+function categoriesRef(userId: string) {
+  return collection(db, 'users', userId, 'categories')
+}
+
+function categoryRef(userId: string, categoryId: string) {
+  return doc(db, 'users', userId, 'categories', categoryId)
+}
+
+export function subscribeToCategories(
+  userId: string,
+  onData: (categories: Category[]) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  const q = query(categoriesRef(userId), orderBy('createdAt', 'desc'))
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const categories = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Category)
+      onData(categories)
+    },
+    onError,
+  )
+}
+
+export async function createCategory(userId: string, data: CategoryInput): Promise<string> {
+  const ref = await addDoc(categoriesRef(userId), {
+    ...data,
+    wordCount: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+  return ref.id
+}
+
+export async function updateCategory(
+  userId: string,
+  categoryId: string,
+  data: Partial<CategoryInput>,
+): Promise<void> {
+  await updateDoc(categoryRef(userId, categoryId), {
+    ...data,
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function deleteCategory(userId: string, categoryId: string): Promise<void> {
+  await deleteDoc(categoryRef(userId, categoryId))
+}
