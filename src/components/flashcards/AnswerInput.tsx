@@ -87,17 +87,18 @@ export function AnswerInput({ state, correctAnswer, onSubmit, onNext }: AnswerIn
         </Button>
       </div>
 
-      {/* Correct feedback */}
-      {isCorrect && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-center gap-2 text-green-600 dark:text-green-400"
-        >
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span className="text-sm font-medium">Correct!</span>
-        </div>
-      )}
+      {/* Correct feedback — always rendered to reserve space and prevent layout shift */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          'flex items-center gap-2 text-green-600 dark:text-green-400',
+          !isCorrect && 'invisible',
+        )}
+      >
+        <CheckCircle2 className="h-5 w-5 shrink-0" />
+        <span className="text-sm font-medium">Correct!</span>
+      </div>
 
       {/* Incorrect feedback */}
       {isIncorrect && (
