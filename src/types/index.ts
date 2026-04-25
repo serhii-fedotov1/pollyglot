@@ -4,6 +4,10 @@ export interface UserProfile {
   email: string
   displayName: string
   createdAt: Timestamp
+  currentStreak?: number
+  longestStreak?: number
+  lastStudyDate?: string   // YYYY-MM-DD ISO date
+  streakHistory?: string[] // up to 7 ISO dates of recent study days
 }
 
 export interface Category {

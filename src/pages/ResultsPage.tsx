@@ -1,6 +1,9 @@
+import { useEffect } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { Trophy, RotateCcw, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useAuthStore } from '@/stores/authStore'
+import { updateStreak } from '@/lib/firestore/users'
 import type { Word, RoundDirection } from '@/types'
 
 interface ResultsState {
@@ -14,6 +17,12 @@ interface ResultsState {
 export default function ResultsPage() {
   const { state } = useLocation() as { state: ResultsState | null }
   const navigate = useNavigate()
+  const { user } = useAuthStore()
+
+  useEffect(() => {
+    if (!user || !state?.categoryId) return
+    updateStreak(user.uid)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Guard: if navigated here directly without state, send back
   if (!state) {
