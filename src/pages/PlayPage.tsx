@@ -35,7 +35,7 @@ const MODES: { value: GameMode; label: string; description: string; icon: React.
   {
     value: 'listening',
     label: 'Listening',
-    description: 'Hear the word, type the meaning',
+    description: 'Hear the word, type the translation',
     icon: Headphones,
   },
   {
