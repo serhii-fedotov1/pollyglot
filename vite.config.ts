@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'Pollyglot',
         short_name: 'Pollyglot',
         description: 'Language flashcard learning app',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#f8efda',
+        background_color: '#f8efda',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',
@@ -33,6 +33,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // SPA fallback — all navigation requests (including /category/:id) serve index.html offline
+        navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/__/, /\/[^/?]+\.[^/]+$/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
