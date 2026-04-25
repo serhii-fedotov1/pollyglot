@@ -19,6 +19,7 @@ import { WordFormDialog } from '@/components/words/WordFormDialog'
 import { BulkAddDialog } from '@/components/words/BulkAddDialog'
 import { useCategory } from '@/hooks/useCategory'
 import { useWords } from '@/hooks/useWords'
+import { useDueWords } from '@/hooks/useDueWords'
 import { useAuthStore } from '@/stores/authStore'
 import { deleteWord } from '@/lib/firestore/words'
 import type { Word } from '@/types'
@@ -31,6 +32,7 @@ export default function CategoryPage() {
   const userId = user!.uid
   const { category, loading: categoryLoading } = useCategory(userId, categoryId ?? null)
   const { words, loading: wordsLoading } = useWords(userId, categoryId ?? null)
+  const { dueWords, dueCount } = useDueWords(userId, categoryId ?? null)
 
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [isBulkOpen, setIsBulkOpen] = useState(false)
@@ -123,6 +125,18 @@ export default function CategoryPage() {
           <ListPlus className="h-4 w-4" />
           Bulk add
         </Button>
+        {!wordsLoading && dueCount > 0 && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              navigate(`/category/${categoryId}/play`, { state: { words: dueWords } })
+            }
+            className="col-span-2 gap-1.5 sm:col-span-1"
+          >
+            <Play className="h-4 w-4" />
+            Study due ({dueCount})
+          </Button>
+        )}
         <Button
           onClick={() => navigate(`/category/${categoryId}/play`)}
           disabled={(category?.wordCount ?? 0) === 0}

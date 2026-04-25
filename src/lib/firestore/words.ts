@@ -8,6 +8,7 @@ import {
   serverTimestamp,
   writeBatch,
   increment,
+  type Timestamp,
   type Unsubscribe,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
@@ -118,6 +119,8 @@ export async function deleteWord(
 export interface StatUpdate {
   wordId: string
   correct: boolean
+  interval?: number
+  nextReviewAt?: Timestamp
 }
 
 export async function batchUpdateStats(
@@ -126,10 +129,12 @@ export async function batchUpdateStats(
   updates: StatUpdate[],
 ): Promise<void> {
   const batch = writeBatch(db)
-  for (const { wordId, correct } of updates) {
+  for (const { wordId, correct, interval, nextReviewAt } of updates) {
     batch.update(wordRef(userId, categoryId, wordId), {
       timesReviewed: increment(1),
       ...(correct && { timesCorrect: increment(1) }),
+      ...(interval !== undefined && { interval }),
+      ...(nextReviewAt !== undefined && { nextReviewAt }),
     })
   }
   await batch.commit()

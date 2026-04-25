@@ -8,6 +8,7 @@ import { useCategory } from '@/hooks/useCategory'
 import { useFlashcardRound } from '@/hooks/useFlashcardRound'
 import { useAuthStore } from '@/stores/authStore'
 import { batchUpdateStats } from '@/lib/firestore/words'
+import { computeNextReview } from '@/lib/srs'
 import { cn } from '@/lib/utils'
 import type { Word, RoundDirection } from '@/types'
 
@@ -42,7 +43,10 @@ function RoundSession({ words, direction, userId, categoryId, termLanguage, onDi
     if (state !== 'finished' || finishedRef.current) return
     finishedRef.current = true
 
-    const updates = results.map((r) => ({ wordId: r.word.id, correct: r.correct }))
+    const updates = results.map((r) => {
+      const { interval, nextReviewAt } = computeNextReview(r.word.interval, r.correct)
+      return { wordId: r.word.id, correct: r.correct, interval, nextReviewAt }
+    })
     batchUpdateStats(userId, categoryId, updates).catch(console.error)
 
     navigate(`/category/${categoryId}/play/results`, {

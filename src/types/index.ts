@@ -26,6 +26,8 @@ export interface Word {
   createdAt: Timestamp
   timesReviewed: number
   timesCorrect: number
+  interval?: number        // days until next review; absent on new words
+  nextReviewAt?: Timestamp // when this word is next due; absent = always due
 }
 
 export type RoundDirection = 'en-to-native' | 'native-to-en'
