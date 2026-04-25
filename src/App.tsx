@@ -14,6 +14,8 @@ import DashboardPage from '@/pages/DashboardPage'
 import CategoryPage from '@/pages/CategoryPage'
 import PlayPage from '@/pages/PlayPage'
 import ResultsPage from '@/pages/ResultsPage'
+import MixedRoundSetupPage from '@/pages/MixedRoundSetupPage'
+import MixedRoundResultsPage from '@/pages/MixedRoundResultsPage'
 import SettingsPage from '@/pages/SettingsPage'
 
 export default function App() {
@@ -42,6 +44,8 @@ export default function App() {
               <Route path="/category/:id" element={<CategoryPage />} />
               <Route path="/category/:id/play" element={<PlayPage />} />
               <Route path="/category/:id/play/results" element={<ResultsPage />} />
+              <Route path="/play/mixed" element={<MixedRoundSetupPage />} />
+              <Route path="/play/mixed/results" element={<MixedRoundResultsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Route>

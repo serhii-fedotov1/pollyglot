@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDocs,
   updateDoc,
   onSnapshot,
   query,
@@ -46,7 +47,7 @@ export function subscribeToWords(
   return onSnapshot(
     q,
     (snapshot) => {
-      const words = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Word)
+      const words = snapshot.docs.map((d) => ({ id: d.id, categoryId, ...d.data() }) as Word)
       onData(words)
     },
     onError,
@@ -176,4 +177,16 @@ export async function batchUpdateStats(
   }
 
   await batch.commit()
+}
+
+export async function fetchWordsByCategories(
+  userId: string,
+  categoryIds: string[],
+): Promise<Word[]> {
+  const snapshots = await Promise.all(
+    categoryIds.map((catId) => getDocs(wordsRef(userId, catId))),
+  )
+  return snapshots.flatMap((snap, i) =>
+    snap.docs.map((d) => ({ id: d.id, categoryId: categoryIds[i], ...d.data() }) as Word),
+  )
 }

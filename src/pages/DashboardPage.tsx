@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Plus, BookOpen } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Plus, BookOpen, Shuffle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CategoryCard, CategoryCardSkeleton } from '@/components/categories/CategoryCard'
 import { CategoryFormDialog } from '@/components/categories/CategoryFormDialog'
@@ -21,11 +22,22 @@ export default function DashboardPage() {
       {/* Page header */}
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Your categories</h1>
-        <Button onClick={() => setIsCreateOpen(true)} className="shrink-0">
-          <Plus className="mr-1.5 h-4 w-4" />
-          <span className="hidden sm:inline">New category</span>
-          <span className="sm:hidden">New</span>
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          {categories.length >= 2 && (
+            <Button asChild variant="outline" className="shrink-0">
+              <Link to="/play/mixed">
+                <Shuffle className="mr-1.5 h-4 w-4" />
+                <span className="hidden sm:inline">Mixed Round</span>
+                <span className="sm:hidden">Mixed</span>
+              </Link>
+            </Button>
+          )}
+          <Button onClick={() => setIsCreateOpen(true)} className="shrink-0">
+            <Plus className="mr-1.5 h-4 w-4" />
+            <span className="hidden sm:inline">New category</span>
+            <span className="sm:hidden">New</span>
+          </Button>
+        </div>
       </div>
 
       {/* Loading skeletons */}

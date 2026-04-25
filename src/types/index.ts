@@ -24,6 +24,7 @@ export interface Category {
 
 export interface Word {
   id: string
+  categoryId: string
   term: string
   translation: string
   exampleSentence?: string
