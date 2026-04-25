@@ -15,6 +15,11 @@ export interface Category {
   createdAt: Timestamp
   updatedAt: Timestamp
   wordCount: number
+  // Denormalized mastery counts — optional for backward compat with pre-feature categories
+  masteryNew?: number
+  masteryLearning?: number
+  masteryFamiliar?: number
+  masteryMastered?: number
 }
 
 export interface Word {

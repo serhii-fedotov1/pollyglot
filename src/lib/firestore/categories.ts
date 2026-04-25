@@ -14,6 +14,7 @@ import {
 import { db } from '@/lib/firebase'
 import type { Category } from '@/types'
 import type { CategoryInput } from '@/lib/validation'
+import type { MasteryCounts } from '@/lib/mastery'
 
 function categoriesRef(userId: string) {
   return collection(db, 'users', userId, 'categories')
@@ -58,6 +59,10 @@ export async function createCategory(userId: string, data: CategoryInput): Promi
   const ref = await addDoc(categoriesRef(userId), {
     ...data,
     wordCount: 0,
+    masteryNew: 0,
+    masteryLearning: 0,
+    masteryFamiliar: 0,
+    masteryMastered: 0,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
@@ -83,4 +88,18 @@ export async function deleteCategory(userId: string, categoryId: string): Promis
   wordsSnapshot.docs.forEach((d) => batch.delete(d.ref))
   batch.delete(categoryRef(userId, categoryId))
   await batch.commit()
+}
+
+/** Writes mastery counts directly to a category document (used for lazy migration). */
+export async function updateCategoryMasteryRaw(
+  userId: string,
+  categoryId: string,
+  counts: MasteryCounts,
+): Promise<void> {
+  await updateDoc(categoryRef(userId, categoryId), {
+    masteryNew: counts.new,
+    masteryLearning: counts.learning,
+    masteryFamiliar: counts.familiar,
+    masteryMastered: counts.mastered,
+  })
 }

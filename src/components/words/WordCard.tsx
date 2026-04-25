@@ -7,7 +7,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { MasteryBadge } from '@/components/mastery/MasteryBadge'
 import { useTTS } from '@/hooks/useTTS'
+import { getMasteryLevel } from '@/lib/mastery'
 import { cn } from '@/lib/utils'
 import type { Word } from '@/types'
 
@@ -21,6 +23,7 @@ interface WordCardProps {
 
 export function WordCard({ word, onEdit, onDelete, termLanguage }: WordCardProps) {
   const { speak, speaking, available } = useTTS()
+  const masteryLevel = getMasteryLevel(word)
 
   const accuracy =
     word.timesReviewed > 0 ? Math.round((word.timesCorrect / word.timesReviewed) * 100) : null
@@ -51,12 +54,15 @@ export function WordCard({ word, onEdit, onDelete, termLanguage }: WordCardProps
             {word.exampleSentence}
           </p>
         )}
-        {accuracy !== null && (
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            {word.timesReviewed} {word.timesReviewed === 1 ? 'review' : 'reviews'} &middot;{' '}
-            {accuracy}% correct
-          </p>
-        )}
+        <div className="mt-1.5 flex items-center gap-2">
+          <MasteryBadge level={masteryLevel} />
+          {accuracy !== null && (
+            <p className="text-xs text-muted-foreground">
+              {word.timesReviewed} {word.timesReviewed === 1 ? 'review' : 'reviews'} &middot;{' '}
+              {accuracy}% correct
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Actions */}
@@ -95,6 +101,7 @@ export function WordCardSkeleton() {
       <div className="flex-1 space-y-2">
         <Skeleton className="h-4 w-1/3" />
         <Skeleton className="h-3 w-1/2" />
+        <Skeleton className="h-5 w-16 rounded-full" />
       </div>
     </div>
   )

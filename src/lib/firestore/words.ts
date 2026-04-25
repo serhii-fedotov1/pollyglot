@@ -8,12 +8,21 @@ import {
   serverTimestamp,
   writeBatch,
   increment,
+  type FieldValue,
   type Timestamp,
   type Unsubscribe,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { getMasteryLevel, type MasteryLevel } from '@/lib/mastery'
 import type { Word } from '@/types'
 import type { WordInput } from '@/lib/validation'
+
+const levelToField: Record<MasteryLevel, string> = {
+  new: 'masteryNew',
+  learning: 'masteryLearning',
+  familiar: 'masteryFamiliar',
+  mastered: 'masteryMastered',
+}
 
 function wordsRef(userId: string, categoryId: string) {
   return collection(db, 'users', userId, 'categories', categoryId, 'words')
@@ -61,6 +70,7 @@ export async function createWord(
 
   batch.update(categoryRef(userId, categoryId), {
     wordCount: increment(1),
+    masteryNew: increment(1),
     updatedAt: serverTimestamp(),
   })
 
@@ -87,6 +97,7 @@ export async function createWordsBulk(
 
   batch.update(categoryRef(userId, categoryId), {
     wordCount: increment(words.length),
+    masteryNew: increment(words.length),
     updatedAt: serverTimestamp(),
   })
 
@@ -105,19 +116,21 @@ export async function updateWord(
 export async function deleteWord(
   userId: string,
   categoryId: string,
-  wordId: string,
+  word: Word,
 ): Promise<void> {
+  const level = getMasteryLevel(word)
   const batch = writeBatch(db)
-  batch.delete(wordRef(userId, categoryId, wordId))
+  batch.delete(wordRef(userId, categoryId, word.id))
   batch.update(categoryRef(userId, categoryId), {
     wordCount: increment(-1),
+    [levelToField[level]]: increment(-1),
     updatedAt: serverTimestamp(),
   })
   await batch.commit()
 }
 
 export interface StatUpdate {
-  wordId: string
+  word: Word
   correct: boolean
   interval?: number
   nextReviewAt?: Timestamp
@@ -129,13 +142,38 @@ export async function batchUpdateStats(
   updates: StatUpdate[],
 ): Promise<void> {
   const batch = writeBatch(db)
-  for (const { wordId, correct, interval, nextReviewAt } of updates) {
-    batch.update(wordRef(userId, categoryId, wordId), {
+
+  // Per-word stat updates
+  for (const { word, correct, interval, nextReviewAt } of updates) {
+    batch.update(wordRef(userId, categoryId, word.id), {
       timesReviewed: increment(1),
       ...(correct && { timesCorrect: increment(1) }),
       ...(interval !== undefined && { interval }),
       ...(nextReviewAt !== undefined && { nextReviewAt }),
     })
   }
+
+  // Compute mastery tier transitions and write category counter deltas
+  const delta: Record<MasteryLevel, number> = { new: 0, learning: 0, familiar: 0, mastered: 0 }
+  for (const { word, correct } of updates) {
+    const oldLevel = getMasteryLevel(word)
+    const newLevel = getMasteryLevel({
+      timesReviewed: word.timesReviewed + 1,
+      timesCorrect: word.timesCorrect + (correct ? 1 : 0),
+    })
+    if (oldLevel !== newLevel) {
+      delta[oldLevel]--
+      delta[newLevel]++
+    }
+  }
+
+  const catUpdate: Record<string, FieldValue> = {}
+  for (const level of Object.keys(delta) as MasteryLevel[]) {
+    if (delta[level] !== 0) catUpdate[levelToField[level]] = increment(delta[level])
+  }
+  if (Object.keys(catUpdate).length > 0) {
+    batch.update(categoryRef(userId, categoryId), catUpdate)
+  }
+
   await batch.commit()
 }

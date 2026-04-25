@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Plus, ListPlus, Play, ArrowLeft, MessageSquareText, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -17,11 +17,14 @@ import {
 import { WordCard, WordCardSkeleton } from '@/components/words/WordCard'
 import { WordFormDialog } from '@/components/words/WordFormDialog'
 import { BulkAddDialog } from '@/components/words/BulkAddDialog'
+import { MasteryBar } from '@/components/mastery/MasteryBar'
 import { useCategory } from '@/hooks/useCategory'
 import { useWords } from '@/hooks/useWords'
 import { useDueWords } from '@/hooks/useDueWords'
 import { useAuthStore } from '@/stores/authStore'
 import { deleteWord } from '@/lib/firestore/words'
+import { updateCategoryMasteryRaw } from '@/lib/firestore/categories'
+import { getMasteryCounts } from '@/lib/mastery'
 import type { Word } from '@/types'
 
 export default function CategoryPage() {
@@ -43,11 +46,17 @@ export default function CategoryPage() {
   const loading = categoryLoading || wordsLoading
   const color = category?.color ?? '#7a8450'
 
+  // One-time lazy migration: populate mastery counts for categories created before this feature
+  useEffect(() => {
+    if (!category || wordsLoading || category.masteryNew !== undefined) return
+    updateCategoryMasteryRaw(userId, category.id, getMasteryCounts(words))
+  }, [category, words, wordsLoading, userId])
+
   async function handleDeleteWord() {
     if (!deletingWord || !categoryId) return
     setDeleteLoading(true)
     try {
-      await deleteWord(userId, categoryId, deletingWord.id)
+      await deleteWord(userId, categoryId, deletingWord)
       toast.success(`"${deletingWord.term}" deleted`)
       setDeletingWord(null)
     } catch {
@@ -177,6 +186,11 @@ export default function CategoryPage() {
             </Button>
           </div>
         </div>
+      )}
+
+      {/* Mastery bar */}
+      {!loading && words.length > 0 && (
+        <MasteryBar counts={getMasteryCounts(words)} className="mb-4" />
       )}
 
       {/* Word list */}

@@ -45,7 +45,7 @@ function RoundSession({ words, direction, userId, categoryId, termLanguage, onDi
 
     const updates = results.map((r) => {
       const { interval, nextReviewAt } = computeNextReview(r.word.interval, r.correct)
-      return { wordId: r.word.id, correct: r.correct, interval, nextReviewAt }
+      return { word: r.word, correct: r.correct, interval, nextReviewAt }
     })
     batchUpdateStats(userId, categoryId, updates).catch(console.error)
 
