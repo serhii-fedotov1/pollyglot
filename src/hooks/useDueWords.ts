@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { useWords } from '@/hooks/useWords'
 import type { Word } from '@/types'
 
 function isDue(word: Word): boolean {
@@ -7,8 +6,7 @@ function isDue(word: Word): boolean {
   return word.nextReviewAt.toDate() <= new Date()
 }
 
-export function useDueWords(userId: string, categoryId: string | null) {
-  const { words, loading, error } = useWords(userId, categoryId)
+export function useDueWords(words: Word[]) {
   const dueWords = useMemo(() => words.filter(isDue), [words])
-  return { dueWords, dueCount: dueWords.length, loading, error }
+  return { dueWords, dueCount: dueWords.length }
 }

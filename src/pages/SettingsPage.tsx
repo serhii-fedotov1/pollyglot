@@ -2,10 +2,9 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { doc, getDoc, updateDoc } from 'firebase/firestore'
 import { Loader2, Moon, Sun } from 'lucide-react'
 import { toast } from 'sonner'
-import { db } from '@/lib/firebase'
+import { getUserProfile, updateUserProfile } from '@/lib/firestore/users'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -75,10 +74,9 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!user) return
-    getDoc(doc(db, 'users', user.uid))
-      .then((snap) => {
-        const name = snap.exists() ? (snap.data().displayName as string) ?? '' : ''
-        nameForm.reset({ displayName: name })
+    getUserProfile(user.uid)
+      .then((profile) => {
+        nameForm.reset({ displayName: profile?.displayName ?? '' })
       })
       .catch(() => {})
       .finally(() => setNameLoading(false))
@@ -87,7 +85,7 @@ export default function SettingsPage() {
   async function onNameSubmit(values: DisplayNameInput) {
     if (!user) return
     try {
-      await updateDoc(doc(db, 'users', user.uid), { displayName: values.displayName })
+      await updateUserProfile(user.uid, { displayName: values.displayName })
       toast.success('Name updated')
     } catch {
       toast.error('Failed to update name')

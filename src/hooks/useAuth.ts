@@ -6,8 +6,8 @@ import {
   updatePassword,
   deleteUser,
 } from 'firebase/auth'
-import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore'
-import { auth, db, getFirebaseErrorMessage } from '@/lib/firebase'
+import { auth, getFirebaseErrorMessage } from '@/lib/firebase'
+import { createUserProfile, deleteUserProfile } from '@/lib/firestore/users'
 import { useAuthStore } from '@/stores/authStore'
 
 export function useAuth() {
@@ -16,11 +16,7 @@ export function useAuth() {
   async function signUp(email: string, password: string, displayName: string) {
     const credential = await createUserWithEmailAndPassword(auth, email, password)
     // Write user profile in the background — don't block navigation on Firestore
-    setDoc(doc(db, 'users', credential.user.uid), {
-      email,
-      displayName,
-      createdAt: serverTimestamp(),
-    }).catch((err: unknown) => {
+    createUserProfile(credential.user.uid, { email, displayName }).catch((err: unknown) => {
       console.warn('Failed to write user profile to Firestore:', err)
     })
     return credential.user
@@ -46,7 +42,7 @@ export function useAuth() {
 
   async function deleteAccount() {
     if (!user) throw new Error('Not authenticated')
-    await deleteDoc(doc(db, 'users', user.uid))
+    await deleteUserProfile(user.uid)
     await deleteUser(user)
   }
 

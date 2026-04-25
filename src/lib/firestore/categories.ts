@@ -3,11 +3,12 @@ import {
   doc,
   addDoc,
   updateDoc,
-  deleteDoc,
   onSnapshot,
   query,
   orderBy,
   serverTimestamp,
+  getDocs,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
@@ -75,5 +76,11 @@ export async function updateCategory(
 }
 
 export async function deleteCategory(userId: string, categoryId: string): Promise<void> {
-  await deleteDoc(categoryRef(userId, categoryId))
+  const wordsSnapshot = await getDocs(
+    collection(db, 'users', userId, 'categories', categoryId, 'words'),
+  )
+  const batch = writeBatch(db)
+  wordsSnapshot.docs.forEach((d) => batch.delete(d.ref))
+  batch.delete(categoryRef(userId, categoryId))
+  await batch.commit()
 }

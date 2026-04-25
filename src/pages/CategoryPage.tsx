@@ -32,7 +32,7 @@ export default function CategoryPage() {
   const userId = user!.uid
   const { category, loading: categoryLoading } = useCategory(userId, categoryId ?? null)
   const { words, loading: wordsLoading } = useWords(userId, categoryId ?? null)
-  const { dueWords, dueCount } = useDueWords(userId, categoryId ?? null)
+  const { dueWords, dueCount } = useDueWords(words)
 
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [isBulkOpen, setIsBulkOpen] = useState(false)

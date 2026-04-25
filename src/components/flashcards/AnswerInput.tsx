@@ -87,41 +87,46 @@ export function AnswerInput({ state, correctAnswer, onSubmit, onNext }: AnswerIn
         </Button>
       </div>
 
-      {/* Correct feedback — always rendered to reserve space and prevent layout shift */}
-      <div
-        role="status"
-        aria-live="polite"
-        className={cn(
-          'flex items-center gap-2 text-green-600 dark:text-green-400',
-          !isCorrect && 'invisible',
-        )}
-      >
-        <CheckCircle2 className="h-5 w-5 shrink-0" />
-        <span className="text-sm font-medium">Correct!</span>
-      </div>
-
-      {/* Incorrect feedback */}
-      {isIncorrect && (
-        <div role="alert" aria-live="assertive" className="space-y-3">
-          <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
-            <XCircle className="h-5 w-5 shrink-0" />
-            <span className="text-sm font-medium">Incorrect</span>
-          </div>
-          <div className="rounded-lg bg-muted px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Answer: </span>
-            <span className="font-medium">{correctAnswer}</span>
-          </div>
-          <Button
-            ref={nextButtonRef}
-            onClick={onNext}
-            variant="outline"
-            className="w-full gap-2"
-          >
-            Next
-            <ArrowRight className="h-4 w-4" />
-          </Button>
+      {/* Feedback area — always rendered to prevent layout shifts */}
+      <div aria-live="polite" className="space-y-3">
+        {/* Notification row */}
+        <div
+          className={cn(
+            'flex items-center gap-2',
+            isCorrect && 'text-green-600 dark:text-green-400',
+            isIncorrect && 'text-red-600 dark:text-red-400',
+            isAnswering && 'invisible',
+          )}
+        >
+          {isIncorrect
+            ? <XCircle className="h-5 w-5 shrink-0" />
+            : <CheckCircle2 className="h-5 w-5 shrink-0" />}
+          <span className="text-sm font-medium">{isIncorrect ? 'Incorrect' : 'Correct!'}</span>
         </div>
-      )}
+
+        {/* Answer reveal */}
+        <div
+          className={cn(
+            'rounded-lg bg-muted px-3 py-2 text-sm',
+            !isIncorrect && 'invisible',
+          )}
+        >
+          <span className="text-muted-foreground">Answer: </span>
+          <span className="font-medium">{correctAnswer}</span>
+        </div>
+
+        {/* Next button */}
+        <Button
+          ref={nextButtonRef}
+          onClick={onNext}
+          disabled={!isIncorrect}
+          variant="outline"
+          className={cn('w-full gap-2', !isIncorrect && 'invisible')}
+        >
+          Next
+          <ArrowRight className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   )
 }
