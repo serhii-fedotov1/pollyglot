@@ -4,7 +4,7 @@ import type { Word, RoundDirection, RoundResult } from '@/types'
 
 type RoundState = 'idle' | 'answering' | 'feedback-correct' | 'feedback-incorrect' | 'finished'
 
-export function useFlashcardRound(words: Word[], direction: RoundDirection) {
+export function useFlashcardRound(words: Word[], direction: RoundDirection, dictation = false) {
   const [shuffled] = useState(() => shuffleArray(words))
   const [index, setIndex] = useState(0)
   const [state, setState] = useState<RoundState>('answering')
@@ -14,7 +14,10 @@ export function useFlashcardRound(words: Word[], direction: RoundDirection) {
   const currentWord = shuffled[index]
 
   const prompt = direction === 'en-to-native' ? currentWord?.term : currentWord?.translation
-  const answer = direction === 'en-to-native' ? currentWord?.translation : currentWord?.term
+  // In dictation mode the user spells the word they heard, so answer === prompt
+  const answer = dictation
+    ? prompt
+    : direction === 'en-to-native' ? currentWord?.translation : currentWord?.term
 
   const submitAnswer = useCallback(
     (input: string) => {

@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
-import { ArrowLeft, PenLine, ListChecks } from 'lucide-react'
+import { ArrowLeft, PenLine, ListChecks, Headphones, Mic } from 'lucide-react'
 import { FlashCard } from '@/components/flashcards/FlashCard'
+import { ListeningCard } from '@/components/flashcards/ListeningCard'
 import { AnswerInput } from '@/components/flashcards/AnswerInput'
 import { MultipleChoiceInput } from '@/components/flashcards/MultipleChoiceInput'
 import { useWords } from '@/hooks/useWords'
@@ -31,6 +32,18 @@ const MODES: { value: GameMode; label: string; description: string; icon: React.
     description: 'Pick from up to 4 options',
     icon: ListChecks,
   },
+  {
+    value: 'listening',
+    label: 'Listening',
+    description: 'Hear the word, type the meaning',
+    icon: Headphones,
+  },
+  {
+    value: 'dictation',
+    label: 'Dictation',
+    description: 'Hear the word, spell it correctly',
+    icon: Mic,
+  },
 ]
 
 // ─── ModeSetup ────────────────────────────────────────────────────────────────
@@ -39,10 +52,11 @@ interface ModeSetupProps {
   categoryId: string
   categoryName: string
   initialMode: GameMode
+  termLanguage?: string
   onStart: (mode: GameMode) => void
 }
 
-function ModeSetup({ categoryId, categoryName, initialMode, onStart }: ModeSetupProps) {
+function ModeSetup({ categoryId, categoryName, initialMode, termLanguage, onStart }: ModeSetupProps) {
   const [selected, setSelected] = useState<GameMode>(initialMode)
 
   return (
@@ -58,34 +72,44 @@ function ModeSetup({ categoryId, categoryName, initialMode, onStart }: ModeSetup
       <h1 className="mb-6 text-xl font-semibold">Choose a mode</h1>
 
       <div className="flex flex-col gap-3">
-        {MODES.map(({ value, label, description, icon: Icon }) => (
-          <button
-            key={value}
-            onClick={() => onStart(value)}
-            className={cn(
-              'flex items-center gap-4 rounded-xl border px-5 py-4 text-left transition-colors',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              selected === value
-                ? 'border-primary bg-primary/5'
-                : 'bg-background hover:bg-muted',
-            )}
-            onMouseEnter={() => setSelected(value)}
-            onFocus={() => setSelected(value)}
-          >
-            <div
+        {MODES.map(({ value, label, description, icon: Icon }) => {
+          const isDisabled = value === 'listening' && !termLanguage
+          const disabledHint = isDisabled ? 'Set a term language in category settings to enable' : undefined
+          return (
+            <button
+              key={value}
+              onClick={() => !isDisabled && onStart(value)}
+              disabled={isDisabled}
+              title={disabledHint}
               className={cn(
-                'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
-                selected === value ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                'flex items-center gap-4 rounded-xl border px-5 py-4 text-left transition-colors',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                isDisabled
+                  ? 'cursor-not-allowed opacity-50'
+                  : selected === value
+                    ? 'border-primary bg-primary/5'
+                    : 'bg-background hover:bg-muted',
               )}
+              onMouseEnter={() => !isDisabled && setSelected(value)}
+              onFocus={() => !isDisabled && setSelected(value)}
             >
-              <Icon className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="font-medium">{label}</div>
-              <div className="text-sm text-muted-foreground">{description}</div>
-            </div>
-          </button>
-        ))}
+              <div
+                className={cn(
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+                  !isDisabled && selected === value
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-muted-foreground',
+                )}
+              >
+                <Icon className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="font-medium">{label}</div>
+                <div className="text-sm text-muted-foreground">{description}</div>
+              </div>
+            </button>
+          )
+        })}
       </div>
     </div>
   )
@@ -115,8 +139,10 @@ function RoundSession({
   onDirectionChange,
 }: RoundSessionProps) {
   const navigate = useNavigate()
+  // Dictation always speaks the term (English word) so force en-to-native direction
+  const effectiveDirection: RoundDirection = mode === 'dictation' ? 'en-to-native' : direction
   const { currentWord, prompt, answer, state, progress, score, missed, results, submitAnswer, nextCard } =
-    useFlashcardRound(words, direction)
+    useFlashcardRound(words, effectiveDirection, mode === 'dictation')
 
   // Options for multiple choice — recomputed when card or direction changes
   const options = useMemo(
@@ -151,6 +177,7 @@ function RoundSession({
 
   const pct = Math.round((progress.current / progress.total) * 100)
   const directionLocked = state !== 'answering' || progress.current > 1
+  const showDirectionToggle = mode !== 'dictation'
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-lg flex-col px-4 py-5">
@@ -164,35 +191,37 @@ function RoundSession({
           <span className="hidden sm:inline">Back</span>
         </Link>
 
-        {/* Direction toggle */}
-        <div
-          className="flex overflow-hidden rounded-lg border text-sm"
-          role="group"
-          aria-label="Round direction"
-        >
-          {(
-            [
-              { value: 'en-to-native', label: 'Word →' },
-              { value: 'native-to-en', label: '→ Translation' },
-            ] as { value: RoundDirection; label: string }[]
-          ).map(({ value, label }) => (
-            <button
-              key={value}
-              onClick={() => onDirectionChange(value)}
-              disabled={directionLocked}
-              aria-pressed={direction === value}
-              className={cn(
-                'px-3 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                'first:border-r',
-                direction === value
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* Direction toggle — hidden for dictation (direction is fixed) */}
+        {showDirectionToggle && (
+          <div
+            className="flex overflow-hidden rounded-lg border text-sm"
+            role="group"
+            aria-label="Round direction"
+          >
+            {(
+              [
+                { value: 'en-to-native', label: 'Word →' },
+                { value: 'native-to-en', label: '→ Translation' },
+              ] as { value: RoundDirection; label: string }[]
+            ).map(({ value, label }) => (
+              <button
+                key={value}
+                onClick={() => onDirectionChange(value)}
+                disabled={directionLocked}
+                aria-pressed={direction === value}
+                className={cn(
+                  'px-3 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                  'first:border-r',
+                  direction === value
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Progress bar */}
@@ -218,26 +247,34 @@ function RoundSession({
       {/* Flash card + input */}
       {currentWord && (
         <div className="flex flex-1 flex-col justify-center gap-6">
-          <FlashCard
-            prompt={prompt ?? ''}
-            cardIndex={progress.current}
-            lang={direction === 'en-to-native' ? termLanguage : navigator.language}
-          />
-
-          {mode === 'typed' ? (
-            <AnswerInput
-              key={`${progress.current}-${direction}`}
-              state={state as 'answering' | 'feedback-correct' | 'feedback-incorrect'}
-              correctAnswer={answer ?? ''}
-              onSubmit={submitAnswer}
-              onNext={nextCard}
+          {mode === 'listening' || mode === 'dictation' ? (
+            <ListeningCard
+              prompt={prompt ?? ''}
+              cardIndex={progress.current}
+              lang={effectiveDirection === 'en-to-native' ? termLanguage : navigator.language}
             />
           ) : (
+            <FlashCard
+              prompt={prompt ?? ''}
+              cardIndex={progress.current}
+              lang={effectiveDirection === 'en-to-native' ? termLanguage : navigator.language}
+            />
+          )}
+
+          {mode === 'multiple-choice' ? (
             <MultipleChoiceInput
               key={`${progress.current}-${direction}`}
               state={state as 'answering' | 'feedback-correct' | 'feedback-incorrect'}
               correctAnswer={answer ?? ''}
               options={options}
+              onSubmit={submitAnswer}
+              onNext={nextCard}
+            />
+          ) : (
+            <AnswerInput
+              key={`${progress.current}-${direction}`}
+              state={state as 'answering' | 'feedback-correct' | 'feedback-incorrect'}
+              correctAnswer={answer ?? ''}
               onSubmit={submitAnswer}
               onNext={nextCard}
             />
@@ -270,7 +307,8 @@ export default function PlayPage() {
   const [direction, setDirection] = useState<RoundDirection>(initialDirection)
   const [mode, setMode] = useState<GameMode>(() => {
     const saved = localStorage.getItem(GAME_MODE_KEY)
-    return saved === 'multiple-choice' ? 'multiple-choice' : 'typed'
+    if (saved === 'multiple-choice' || saved === 'listening' || saved === 'dictation') return saved
+    return 'typed'
   })
   const [roundKey, setRoundKey] = useState(0)
 
@@ -318,6 +356,7 @@ export default function PlayPage() {
         categoryId={categoryId!}
         categoryName={category?.name ?? 'Category'}
         initialMode={mode}
+        termLanguage={category?.termLanguage}
         onStart={handleModeStart}
       />
     )

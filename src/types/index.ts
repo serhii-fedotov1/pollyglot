@@ -37,8 +37,8 @@ export interface Word {
 
 export type RoundDirection = 'en-to-native' | 'native-to-en'
 
-export type GameMode = 'typed' | 'multiple-choice'
-// Future: | 'listening' | 'cloze' | 'self-graded'
+export type GameMode = 'typed' | 'multiple-choice' | 'listening' | 'dictation'
+// Future: | 'cloze' | 'self-graded'
 
 export interface RoundResult {
   word: Word
