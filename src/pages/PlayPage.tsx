@@ -1,16 +1,95 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, PenLine, ListChecks } from 'lucide-react'
 import { FlashCard } from '@/components/flashcards/FlashCard'
 import { AnswerInput } from '@/components/flashcards/AnswerInput'
+import { MultipleChoiceInput } from '@/components/flashcards/MultipleChoiceInput'
 import { useWords } from '@/hooks/useWords'
 import { useCategory } from '@/hooks/useCategory'
 import { useFlashcardRound } from '@/hooks/useFlashcardRound'
 import { useAuthStore } from '@/stores/authStore'
 import { batchUpdateStats } from '@/lib/firestore/words'
 import { computeNextReview } from '@/lib/srs'
+import { generateOptions } from '@/lib/distractors'
 import { cn } from '@/lib/utils'
-import type { Word, RoundDirection } from '@/types'
+import type { Word, RoundDirection, GameMode } from '@/types'
+
+const GAME_MODE_KEY = 'pollyglot_game_mode'
+
+// ─── Mode definitions ─────────────────────────────────────────────────────────
+
+const MODES: { value: GameMode; label: string; description: string; icon: React.ElementType }[] = [
+  {
+    value: 'typed',
+    label: 'Typed',
+    description: 'Type the answer from memory',
+    icon: PenLine,
+  },
+  {
+    value: 'multiple-choice',
+    label: 'Multiple Choice',
+    description: 'Pick from up to 4 options',
+    icon: ListChecks,
+  },
+]
+
+// ─── ModeSetup ────────────────────────────────────────────────────────────────
+
+interface ModeSetupProps {
+  categoryId: string
+  categoryName: string
+  initialMode: GameMode
+  onStart: (mode: GameMode) => void
+}
+
+function ModeSetup({ categoryId, categoryName, initialMode, onStart }: ModeSetupProps) {
+  const [selected, setSelected] = useState<GameMode>(initialMode)
+
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-lg flex-col px-4 py-5">
+      <Link
+        to={`/category/${categoryId}`}
+        className="mb-8 flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        {categoryName}
+      </Link>
+
+      <h1 className="mb-6 text-xl font-semibold">Choose a mode</h1>
+
+      <div className="flex flex-col gap-3">
+        {MODES.map(({ value, label, description, icon: Icon }) => (
+          <button
+            key={value}
+            onClick={() => onStart(value)}
+            className={cn(
+              'flex items-center gap-4 rounded-xl border px-5 py-4 text-left transition-colors',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              selected === value
+                ? 'border-primary bg-primary/5'
+                : 'bg-background hover:bg-muted',
+            )}
+            onMouseEnter={() => setSelected(value)}
+            onFocus={() => setSelected(value)}
+          >
+            <div
+              className={cn(
+                'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+                selected === value ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+              )}
+            >
+              <Icon className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="font-medium">{label}</div>
+              <div className="text-sm text-muted-foreground">{description}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 // ─── RoundSession ────────────────────────────────────────────────────────────
 // Separate component so changing `direction` or `roundKey` remounts it cleanly,
@@ -19,16 +98,32 @@ import type { Word, RoundDirection } from '@/types'
 interface RoundSessionProps {
   words: Word[]
   direction: RoundDirection
+  mode: GameMode
   userId: string
   categoryId: string
   termLanguage?: string
   onDirectionChange: (d: RoundDirection) => void
 }
 
-function RoundSession({ words, direction, userId, categoryId, termLanguage, onDirectionChange }: RoundSessionProps) {
+function RoundSession({
+  words,
+  direction,
+  mode,
+  userId,
+  categoryId,
+  termLanguage,
+  onDirectionChange,
+}: RoundSessionProps) {
   const navigate = useNavigate()
   const { currentWord, prompt, answer, state, progress, score, missed, results, submitAnswer, nextCard } =
     useFlashcardRound(words, direction)
+
+  // Options for multiple choice — recomputed when card or direction changes
+  const options = useMemo(
+    () => (currentWord ? generateOptions(words, currentWord, direction) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentWord, direction],
+  )
 
   // Auto-advance after 800 ms on correct answer
   useEffect(() => {
@@ -107,14 +202,20 @@ function RoundSession({ words, direction, userId, categoryId, termLanguage, onDi
         </span>
         <span>{pct}%</span>
       </div>
-      <div className="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div
+        className="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <div
           className="h-full rounded-full bg-primary transition-all duration-300 ease-out"
           style={{ width: `${pct}%` }}
         />
       </div>
 
-      {/* Flash card */}
+      {/* Flash card + input */}
       {currentWord && (
         <div className="flex flex-1 flex-col justify-center gap-6">
           <FlashCard
@@ -123,14 +224,24 @@ function RoundSession({ words, direction, userId, categoryId, termLanguage, onDi
             lang={direction === 'en-to-native' ? termLanguage : navigator.language}
           />
 
-          {/* Answer area — remount on each new card to clear input */}
-          <AnswerInput
-            key={`${progress.current}-${direction}`}
-            state={state as 'answering' | 'feedback-correct' | 'feedback-incorrect'}
-            correctAnswer={answer ?? ''}
-            onSubmit={submitAnswer}
-            onNext={nextCard}
-          />
+          {mode === 'typed' ? (
+            <AnswerInput
+              key={`${progress.current}-${direction}`}
+              state={state as 'answering' | 'feedback-correct' | 'feedback-incorrect'}
+              correctAnswer={answer ?? ''}
+              onSubmit={submitAnswer}
+              onNext={nextCard}
+            />
+          ) : (
+            <MultipleChoiceInput
+              key={`${progress.current}-${direction}`}
+              state={state as 'answering' | 'feedback-correct' | 'feedback-incorrect'}
+              correctAnswer={answer ?? ''}
+              options={options}
+              onSubmit={submitAnswer}
+              onNext={nextCard}
+            />
+          )}
         </div>
       )}
     </div>
@@ -151,11 +262,16 @@ export default function PlayPage() {
 
   const userId = user!.uid
 
-  // In review-mistakes mode, words are passed via route state
+  // In review-mistakes mode, words are passed via route state — skip setup
   const reviewWords = navState?.words
   const initialDirection = navState?.direction ?? 'en-to-native'
 
+  const [phase, setPhase] = useState<'setup' | 'playing'>(reviewWords ? 'playing' : 'setup')
   const [direction, setDirection] = useState<RoundDirection>(initialDirection)
+  const [mode, setMode] = useState<GameMode>(() => {
+    const saved = localStorage.getItem(GAME_MODE_KEY)
+    return saved === 'multiple-choice' ? 'multiple-choice' : 'typed'
+  })
   const [roundKey, setRoundKey] = useState(0)
 
   // Load from Firestore only when not in review mode
@@ -166,6 +282,12 @@ export default function PlayPage() {
   function handleDirectionChange(d: RoundDirection) {
     setDirection(d)
     setRoundKey((k) => k + 1)
+  }
+
+  function handleModeStart(m: GameMode) {
+    setMode(m)
+    localStorage.setItem(GAME_MODE_KEY, m)
+    setPhase('playing')
   }
 
   if (loading) {
@@ -190,11 +312,23 @@ export default function PlayPage() {
     )
   }
 
+  if (phase === 'setup') {
+    return (
+      <ModeSetup
+        categoryId={categoryId!}
+        categoryName={category?.name ?? 'Category'}
+        initialMode={mode}
+        onStart={handleModeStart}
+      />
+    )
+  }
+
   return (
     <RoundSession
       key={roundKey}
       words={words}
       direction={direction}
+      mode={mode}
       userId={userId}
       categoryId={categoryId!}
       termLanguage={category?.termLanguage}
